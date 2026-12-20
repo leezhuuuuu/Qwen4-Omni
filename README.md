@@ -66,10 +66,10 @@
 | 输入投影桥（含声学门控，配音频 LoRA） | `17.31M` | [`leezhuuu/Qwen4-Omni-35B-A3B-Bridge`](https://huggingface.co/leezhuuu/Qwen4-Omni-35B-A3B-Bridge) | `cp1_aut_qwen4/cp1_aut_qwen4_projector.pt` | **本实验新训** |
 | 可开关 BF16 音频 LoRA 适配器 | `0.02%–0.04%` | `leezhuuu/Qwen4-Omni-35B-A3B-Bridge` | `cp1_aut_qwen4/cp1_switchable_audio_lora/` | **本实验新训** |
 | 零 LoRA 纯投影对照版投影桥 | `17.31M` | `leezhuuu/Qwen4-Omni-35B-A3B-Bridge` | `cp1_aut_qwen4/stage1a_proj_only/cp1_aut_qwen4_projector.pt` | **本实验新训** |
-| 第 20 层多模态隐状态蒸馏桥 | `~20 MB` | `leezhuuu/Qwen4-Omni-35B-A3B-Bridge` | `cp2_talker_bridge/cp2_l20_talker_bridge.pt` | **本实验新训** |
+| 第 20 层多模态隐状态蒸馏桥 | `16.79M`（`64.05 MB`） | `leezhuuu/Qwen4-Omni-35B-A3B-Bridge` | `cp2_talker_bridge/cp2_l20_talker_bridge.pt` | **本实验新训** |
 
 > [!NOTE]
-> 上述 4 份新训轻量级桥接权重总计约 `~200 MB`，本代码库通过 `Qwen4OmniPipeline.from_pretrained("leezhuuu/Qwen4-Omni-35B-A3B-Bridge")` 与 `scripts/download_weights.py` 直接消费该目录结构。
+> 上述 4 份新训轻量级桥接权重总计约 `239 MB`（含零 LoRA 对照版），本代码库通过 `Qwen4OmniPipeline.from_pretrained("leezhuuu/Qwen4-Omni-35B-A3B-Bridge")` 与 `scripts/download_weights.py` 直接消费该目录结构。
 
 ---
 
@@ -94,10 +94,11 @@
 
 在独立切分的同源验证集上，**零 LoRA 纯投影对照版** 与 **可开关音频 LoRA 终版** 对比如下：
 
-| 模型配置 | 对底座权重改动 | 中文验证集 (`dev_wenet`) | 中英混说验证集 (`dev_ascend`) | 英文验证集 (`dev_libri`) | 纯图文基座能力保留 |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **零 LoRA 纯投影对照版**（`zero_lora=True`） | `0` 字节（100% 冻结） | `2.70%` | `11.87%` | `3.59%` | `100%` |
-| **可开关音频 LoRA 终版**（`zero_lora=False`） | `0.02%–0.04%` 可插拔 BF16 LoRA | **`1.71%`** | **`9.60%`** | **`2.07%`** | **`100%`**（纯图文自动关闭） |
+| 模型配置 | 对底座权重改动 | 中文验证集 (`dev_wenet`) | 中英混说验证集 (`dev_ascend`) | 英文验证集 (`dev_libri`) | 语音问答复读率 | 纯图文基座能力保留 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **零 LoRA 纯投影对照版**（`zero_lora=True`） | `0` 字节（100% 冻结） | `2.70%` | `11.87%` | `3.59%` | — | `100%` |
+| 纯 ASR 阶段音频 LoRA（抗复读前中间版） | `0.03%` 可插拔 BF16 LoRA | `1.71%` | `9.60%` | `2.07%` | `100%` | `100%` |
+| **推荐发布版：多任务抗复读音频 LoRA**（`zero_lora=False`） | `0.03%` 可插拔 BF16 LoRA | `2.84%` | `10.73%` | `3.25%` | **`0.0%`**（问答 `6/6`） | **`100%`**（纯图文自动关闭） |
 
 #### 公开零泄露测试集主表
 
@@ -116,7 +117,7 @@
 
 | 评测维度 | 纯文本发声基线 (`use_hidden_bridge=False`) | 第 20 层隐状态桥 (`use_hidden_bridge=True`) | 对比结论 |
 | :--- | :---: | :---: | :--- |
-| **12 条未见语音闭环回译**（`Whisper-large-v3-turbo`） | `6.47%` | **`0.65%`** | 端到端语音闭环错误率降低近 `10×` |
+| **12 条未见语音闭环回译**（`Whisper-large-v3-turbo`） | `6.47%`（1 例乱码） | **`0.65%`**（0 乱码） | 端到端语音闭环错误率显著下降且消除乱码 |
 | **6 组同文异情最小对比对（基频偏移 F0）** | `0.00 Hz` | **`14.05 Hz`** | 语境情绪真实穿透到输出语音基频 |
 | **6 组同文异情最小对比对（能量偏移）** | `0.00 dB` | **`1.37 dB`** | 语气轻重起伏显著增强 |
 | **3 种音色（`Chelsie / Ethan / Aiden`）24 项全检** | — | **`3.63%`**（零乱码、零爆音） | 三音色合成稳定自然 |
@@ -133,7 +134,7 @@
 
 ### 私有真麦盲测补充说明
 
-除上述公开零泄露基准外，在作者自录的 **20 条私有真麦盲测集**上（原始录音因个人隐私原因未随仓库公开）补充实测结果如下：
+除上述公开零泄露基准外，在作者自录的 **20 条私有真麦盲测集**（私有基准，未公开原始音频）上补充实测结果如下：
 
 - **中英 App 混说识别**：混合错误率 **`3.16%`**
 - **语音直接问答**：**`5/5`** 正确响应且复读率为 `0.0%`
