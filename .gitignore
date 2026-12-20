@@ -1,0 +1,39 @@
+# Python / packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Weights, checkpoints, datasets, outputs
+weights/
+checkpoints/
+data/
+outputs/
+bench_outputs/
+tmp_q3o_shards/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.wav
+*.flac
+*.mp3
+*.tar
+*.tar.gz
+*.zip
+
+# OS / IDE / env
+.DS_Store
+.env
+.vscode/
+.idea/
+*.log

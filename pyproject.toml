@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen4-omni"
+version = "0.1.0"
+description = "Native streaming multimodal audio-vision-speech bridge for Qwen4-35B-A3B-FP8"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.3.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "huggingface-hub>=0.24.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "transformers>=5.27.0",
+    "peft>=0.13.0",
+    "safetensors>=0.4.3",
+    "accelerate>=1.0.0",
+    "hf-transfer>=0.1.6",
+]
+audio = [
+    "soundfile>=0.12.1",
+    "scipy>=1.13.0",
+    "librosa>=0.10.2",
+    "sounddevice>=0.4.6",
+]
+fast = [
+    "triton>=3.0.0",
+    "flash-linear-attention>=0.1.0",
+]
+train = [
+    "datasets>=2.20.0",
+    "edge-tts>=6.1.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["qwen4_omni*", "train*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
